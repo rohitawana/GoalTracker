@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Goals Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #17171f;
+    --surface2: #1e1e28;
+    --surface3: #25252f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0eff5;
+    --text2: #9998a8;
+    --text3: #5e5d6e;
+    --accent: #c9a96e;
+    --accent2: #e8c98a;
+    --accent-dim: rgba(201,169,110,0.12);
+    --green: #4caf88;
+    --green-dim: rgba(76,175,136,0.12);
+    --red: #e05c5c;
+    --red-dim: rgba(224,92,92,0.1);
+    --blue: #5b8dee;
+    --blue-dim: rgba(91,141,238,0.12);
+    --purple: #9b7de8;
+    --purple-dim: rgba(155,125,232,0.12);
+    --coral: #e07a5f;
+    --coral-dim: rgba(224,122,95,0.12);
+    --teal: #5bb8c4;
+    --teal-dim: rgba(91,184,196,0.12);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 15px; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* LAYOUT */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px; flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 0;
+    position: sticky; top: 0; height: 100vh;
+    overflow-y: auto;
+  }
+  .main { flex: 1; min-width: 0; padding: 2rem; overflow-y: auto; }
+
+  /* SIDEBAR */
+  .logo {
+    padding: 1.5rem 1.25rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--accent);
+    letter-spacing: 0.02em;
+  }
+  .logo-sub { font-size: 0.7rem; color: var(--text3); margin-top: 2px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .nav { padding: 1rem 0; flex: 1; }
+  .nav-label { font-size: 0.65rem; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; padding: 0.5rem 1.25rem 0.25rem; }
+  .nav-item {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.55rem 1.25rem;
+    cursor: pointer; transition: all 0.2s;
+    font-size: 0.88rem; color: var(--text2);
+    border-left: 2px solid transparent;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { color: var(--accent); background: var(--accent-dim); border-left-color: var(--accent); }
+  .nav-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .nav-count {
+    margin-left: auto; font-size: 0.7rem;
+    background: var(--surface3); color: var(--text3);
+    padding: 1px 6px; border-radius: 10px;
+  }
+  .sidebar-footer {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem; color: var(--text3);
+  }
+  .overall-ring { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.5rem; }
+  .ring-wrap { position: relative; width: 36px; height: 36px; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 600; color: var(--accent); }
+
+  /* HEADER */
+  .page-header { margin-bottom: 2rem; }
+  .page-title { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--text); }
+  .page-sub { font-size: 0.85rem; color: var(--text2); margin-top: 0.3rem; }
+  .header-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+
+  /* STATS BAR */
+  .stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px,1fr)); gap: 0.75rem; margin-bottom: 2rem; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem;
+  }
+  .stat-label { font-size: 0.7rem; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; }
+  .stat-val { font-size: 1.6rem; font-weight: 600; color: var(--text); margin: 0.2rem 0 0; }
+  .stat-meta { font-size: 0.72rem; color: var(--text2); }
+
+  /* GOALS GRID */
+  .goals-grid { display: grid; gap: 0.75rem; }
+  .goal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    transition: border-color 0.2s, transform 0.15s;
+    cursor: default;
+    position: relative;
+  }
+  .goal-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+  .goal-card.done { opacity: 0.6; }
+  .goal-top { display: flex; align-items: flex-start; gap: 0.75rem; }
+  .goal-check {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    flex-shrink: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px; transition: all 0.2s;
+  }
+  .goal-check:hover { border-color: var(--green); background: var(--green-dim); }
+  .goal-check.checked { background: var(--green); border-color: var(--green); }
+  .check-icon { display: none; }
+  .goal-check.checked .check-icon { display: block; }
+  .goal-body { flex: 1; min-width: 0; }
+  .goal-title { font-size: 0.95rem; font-weight: 500; color: var(--text); line-height: 1.4; }
+  .goal-card.done .goal-title { text-decoration: line-through; color: var(--text3); }
+  .goal-desc { font-size: 0.8rem; color: var(--text2); margin-top: 0.25rem; }
+  .goal-meta { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; flex-wrap: wrap; }
+  .goal-tag {
+    font-size: 0.68rem; font-weight: 500; letter-spacing: 0.04em;
+    padding: 2px 8px; border-radius: 20px;
+  }
+  .goal-target { font-size: 0.75rem; color: var(--text3); }
+  .goal-actions { display: flex; gap: 0.4rem; flex-shrink: 0; opacity: 0; transition: opacity 0.2s; }
+  .goal-card:hover .goal-actions { opacity: 1; }
+  .icon-btn {
+    width: 28px; height: 28px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: transparent; color: var(--text2);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; font-size: 0.75rem;
+  }
+  .icon-btn:hover { background: var(--surface2); color: var(--text); }
+  .icon-btn.del:hover { background: var(--red-dim); color: var(--red); border-color: var(--red); }
+
+  /* PROGRESS BAR */
+  .progress-wrap { margin-top: 0.75rem; }
+  .progress-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .progress-label { font-size: 0.72rem; color: var(--text3); }
+  .progress-pct { font-size: 0.72rem; color: var(--text2); font-weight: 500; }
+  .progress-track {
+    height: 5px; background: var(--surface3); border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+  .progress-slider {
+    width: 100%; accent-color: var(--accent);
+    margin-top: 6px; cursor: pointer;
+  }
+
+  /* BUTTON */
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.55rem 1.1rem; border-radius: var(--radius-sm);
+    font-size: 0.85rem; font-weight: 500; cursor: pointer;
+    transition: all 0.2s; border: 1px solid transparent; font-family: inherit;
+  }
+  .btn-primary { background: var(--accent); color: #1a1508; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-ghost { background: transparent; color: var(--text2); border-color: var(--border2); }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 1rem;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius); width: 100%; max-width: 500px;
+    padding: 1.75rem; transform: translateY(16px); transition: transform 0.25s;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: 1.25rem; color: var(--text); }
+  .form-group { margin-bottom: 1rem; }
+  .form-label { display: block; font-size: 0.78rem; color: var(--text2); margin-bottom: 0.4rem; letter-spacing: 0.03em; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text); font-family: inherit;
+    font-size: 0.9rem; padding: 0.6rem 0.85rem; transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-select option { background: var(--surface2); }
+  .form-textarea { resize: vertical; min-height: 70px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+
+  /* EMPTY */
+  .empty {
+    text-align: center; padding: 3rem 1rem;
+    color: var(--text3); font-size: 0.9rem;
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.4; }
+  .empty-title { font-size: 1rem; color: var(--text2); margin-bottom: 0.3rem; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 0.75rem 1.25rem;
+    font-size: 0.85rem; color: var(--text);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s; z-index: 200; max-width: 280px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error { border-left: 3px solid var(--red); }
+
+  /* COLOR DOT PICKER */
+  .color-picker { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .color-opt {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid transparent; cursor: pointer; transition: all 0.15s;
+  }
+  .color-opt.sel { border-color: white; transform: scale(1.2); }
+
+  /* SECTION DIVIDER */
+  .section-divider {
+    display: flex; align-items: center; gap: 0.75rem;
+    margin: 1.5rem 0 1rem;
+  }
+  .section-divider-line { flex: 1; height: 1px; background: var(--border); }
+  .section-divider-label { font-size: 0.72rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* FILTER BAR */
+  .filter-bar { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .filter-chip {
+    padding: 0.3rem 0.8rem; border-radius: 20px;
+    border: 1px solid var(--border2); background: transparent;
+    color: var(--text2); font-size: 0.78rem; cursor: pointer;
+    transition: all 0.15s; font-family: inherit;
+  }
+  .filter-chip:hover { background: var(--surface2); color: var(--text); }
+  .filter-chip.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+
+  /* SEARCH */
+  .search-wrap { position: relative; margin-bottom: 1rem; }
+  .search-icon { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 0.85rem; }
+  .search-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); font-family: inherit;
+    font-size: 0.85rem; padding: 0.6rem 0.85rem 0.6rem 2.2rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--border2); }
+  .search-input::placeholder { color: var(--text3); }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .main { padding: 1rem; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+
+  /* PERIOD COLORS */
+  .period-daily    { color: #4caf88; background: rgba(76,175,136,0.12); }
+  .period-weekly   { color: #5b8dee; background: rgba(91,141,238,0.12); }
+  .period-monthly  { color: #9b7de8; background: rgba(155,125,232,0.12); }
+  .period-halfyearly { color: #e07a5f; background: rgba(224,122,95,0.12); }
+  .period-yearly   { color: #c9a96e; background: rgba(201,169,110,0.12); }
+
+  .cat-financial   { color: #4caf88; background: rgba(76,175,136,0.12); }
+  .cat-health      { color: #5bb8c4; background: rgba(91,184,196,0.12); }
+  .cat-relationship{ color: #e07a5f; background: rgba(224,122,95,0.12); }
+  .cat-spiritual   { color: #9b7de8; background: rgba(155,125,232,0.12); }
+  .cat-travel      { color: #c9a96e; background: rgba(201,169,110,0.12); }
+  .cat-learning    { color: #5b8dee; background: rgba(91,141,238,0.12); }
+  .cat-career      { color: #e8c98a; background: rgba(232,201,138,0.1); }
+  .cat-other       { color: #9998a8; background: rgba(153,152,168,0.1); }
+
+  .priority-high   { color: #e05c5c; background: rgba(224,92,92,0.1); }
+  .priority-medium { color: #c9a96e; background: rgba(201,169,110,0.12); }
+  .priority-low    { color: #9998a8; background: rgba(153,152,168,0.1); }
+
+  /* DASHBOARD SPECIFIC */
+  .progress-summary {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr));
+    gap: 0.75rem; margin-bottom: 1.5rem;
+  }
+  .progress-section-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0.9rem 1rem;
+  }
+  .psc-label { font-size: 0.72rem; color: var(--text3); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .psc-val { font-size: 1.3rem; font-weight: 600; color: var(--text); }
+  .psc-track { height: 4px; background: var(--surface3); border-radius: 2px; margin-top: 0.5rem; overflow: hidden; }
+  .psc-fill { height: 100%; border-radius: 2px; }
+
+  /* mobile nav */
+  .mobile-nav {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 0.5rem; z-index: 50; gap: 0.25rem;
+    justify-content: space-around;
+  }
+  @media (max-width: 700px) {
+    .mobile-nav { display: flex; }
+    .main { padding-bottom: 5rem; }
+  }
+  .mob-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 0.4rem 0.75rem; border-radius: var(--radius-sm);
+    cursor: pointer; font-size: 0.65rem; color: var(--text3);
+    background: transparent; border: none; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .mob-btn.active { color: var(--accent); }
+  .mob-icon { font-size: 1.1rem; }
+
+  .badge-new {
+    font-size: 0.65rem; background: var(--accent); color: #1a1508;
+    padding: 1px 5px; border-radius: 10px; font-weight: 600;
+    margin-left: 4px; vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">LifeGoals</div>
+      <div class="logo-sub">Your personal tracker</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Views</div>
+      <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+        <span>&#9670;</span> Dashboard
+      </div>
+      <div class="nav-item" data-page="all" onclick="navigate('all')">
+        <span>&#9868;</span> All Goals
+        <span class="nav-count" id="cnt-all">0</span>
+      </div>
+      <div class="nav-label" style="margin-top:0.75rem">By Period</div>
+      <div class="nav-item" data-page="daily" onclick="navigate('daily')">
+        <div class="nav-dot" style="background:#4caf88"></div> Daily
+        <span class="nav-count" id="cnt-daily">0</span>
+      </div>
+      <div class="nav-item" data-page="weekly" onclick="navigate('weekly')">
+        <div class="nav-dot" style="background:#5b8dee"></div> Weekly
+        <span class="nav-count" id="cnt-weekly">0</span>
+      </div>
+      <div class="nav-item" data-page="monthly" onclick="navigate('monthly')">
+        <div class="nav-dot" style="background:#9b7de8"></div> Monthly
+        <span class="nav-count" id="cnt-monthly">0</span>
+      </div>
+      <div class="nav-item" data-page="halfyearly" onclick="navigate('halfyearly')">
+        <div class="nav-dot" style="background:#e07a5f"></div> Half-Yearly
+        <span class="nav-count" id="cnt-halfyearly">0</span>
+      </div>
+      <div class="nav-item" data-page="yearly" onclick="navigate('yearly')">
+        <div class="nav-dot" style="background:#c9a96e"></div> Yearly
+        <span class="nav-count" id="cnt-yearly">0</span>
+      </div>
+      <div class="nav-label" style="margin-top:0.75rem">By Life Area</div>
+      <div class="nav-item" data-page="cat-financial" onclick="navigate('cat-financial')">
+        <div class="nav-dot" style="background:#4caf88"></div> Financial
+        <span class="nav-count" id="cnt-financial">0</span>
+      </div>
+      <div class="nav-item" data-page="cat-health" onclick="navigate('cat-health')">
+        <div class="nav-dot" style="background:#5bb8c4"></div> Health
+        <span class="nav-count" id="cnt-health">0</span>
+      </div>
+      <div class="nav-item" data-page="cat-relationship" onclick="navigate('cat-relationship')">
+        <div class="nav-dot" style="background:#e07a5f"></div> Relationships
+        <span class="nav-count" id="cnt-relationship">0</span>
+      </div>
+      <div class="nav-item" data-page="cat-spiritual" onclick="navigate('cat-spiritual')">
+        <div class="nav-dot" style="background:#9b7de8"></div> Spiritual
+        <span class="nav-count" id="cnt-spiritual">0</span>
+      </div>
+      <div class="nav-item" data-page="cat-travel" onclick="navigate('cat-travel')">
+        <div class="nav-dot" style="background:#c9a96e"></div> Travel
+        <span class="nav-count" id="cnt-travel">0</span>
+      </div>
+      <div class="nav-item" data-page="cat-learning" onclick="navigate('cat-learning')">
+        <div class="nav-dot" style="background:#5b8dee"></div> Learning
+        <span class="nav-count" id="cnt-learning">0</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div style="font-size:0.72rem;color:var(--text3);margin-bottom:0.3rem">Overall progress</div>
+      <div class="overall-ring">
+        <div class="ring-wrap">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="var(--surface3)" stroke-width="3"/>
+            <circle id="overall-ring-circle" cx="18" cy="18" r="14" fill="none" stroke="var(--accent)" stroke-width="3"
+              stroke-dasharray="87.96 87.96" stroke-dashoffset="87.96" stroke-linecap="round"/>
+          </svg>
+          <div class="ring-pct" id="overall-pct">0%</div>
+        </div>
+        <div>
+          <div style="font-size:0.8rem;color:var(--text);font-weight:500" id="overall-done">0 done</div>
+          <div style="font-size:0.7rem;color:var(--text3)" id="overall-total">of 0 goals</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main-content">
+    <!-- rendered by JS -->
+  </main>
+</div>
+
+<!-- MOBILE NAV -->
+<nav class="mobile-nav">
+  <button class="mob-btn active" data-page="dashboard" onclick="navigate('dashboard')">
+    <span class="mob-icon">&#9670;</span> Dashboard
+  </button>
+  <button class="mob-btn" data-page="all" onclick="navigate('all')">
+    <span class="mob-icon">&#9868;</span> All
+  </button>
+  <button class="mob-btn" onclick="openModal()">
+    <span class="mob-icon" style="color:var(--accent)">&#43;</span> Add
+  </button>
+  <button class="mob-btn" data-page="daily" onclick="navigate('daily')">
+    <span class="mob-icon">&#9675;</span> Daily
+  </button>
+  <button class="mob-btn" data-page="yearly" onclick="navigate('yearly')">
+    <span class="mob-icon">&#9670;</span> Yearly
+  </button>
+</nav>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add new goal</div>
+    <div class="form-group">
+      <label class="form-label">Goal title *</label>
+      <input class="form-input" id="f-title" placeholder="e.g. Save ₹10K this month" maxlength="120">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description / action steps</label>
+      <textarea class="form-textarea" id="f-desc" placeholder="What will you do to achieve this?"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Period *</label>
+        <select class="form-select" id="f-period">
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly" selected>Monthly</option>
+          <option value="halfyearly">Half-Yearly</option>
+          <option value="yearly">Yearly</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category *</label>
+        <select class="form-select" id="f-category">
+          <option value="financial">Financial</option>
+          <option value="health">Health</option>
+          <option value="relationship">Relationships</option>
+          <option value="spiritual">Spiritual</option>
+          <option value="travel">Travel</option>
+          <option value="learning">Learning</option>
+          <option value="career">Career</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-select" id="f-priority">
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Target / metric</label>
+        <input class="form-input" id="f-target" placeholder="e.g. ₹10,000 / 5 kg">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Due date (optional)</label>
+      <input class="form-input" id="f-due" type="date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Initial progress (0–100%)</label>
+      <input class="form-input" id="f-progress" type="number" min="0" max="100" value="0" placeholder="0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveGoal()">Save goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DB
+// ============================================================
+let db;
+const DB_NAME = 'lifegoals_v1', DB_VER = 1, STORE = 'goals';
+
+function initDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        const s = d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        s.createIndex('period', 'period', { unique: false });
+        s.createIndex('category', 'category', { unique: false });
+      }
+    };
+    req.onsuccess = e => { db = e.target.result; res(); };
+    req.onerror = e => rej(e);
+  });
+}
+
+function dbGetAll() {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej();
+  });
+}
+
+function dbPut(goal) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).put(goal);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej();
+  });
+}
+
+function dbDelete(id) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).delete(id);
+    req.onsuccess = () => res();
+    req.onerror = () => rej();
+  });
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let goals = [];
+let currentPage = 'dashboard';
+let editingId = null;
+let filterStatus = 'all'; // all | active | done
+let searchQ = '';
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function navigate(page) {
+  currentPage = page;
+  filterStatus = 'all'; searchQ = '';
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === page);
+  });
+  document.querySelectorAll('.mob-btn').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === page);
+  });
+  render();
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render() {
+  updateCounts();
+  updateOverall();
+  if (currentPage === 'dashboard') renderDashboard();
+  else renderList();
+}
+
+function getFilteredGoals() {
+  let list = [...goals];
+  if (currentPage === 'all') { /* no period filter */ }
+  else if (currentPage.startsWith('cat-')) {
+    const cat = currentPage.replace('cat-', '');
+    list = list.filter(g => g.category === cat);
+  } else {
+    list = list.filter(g => g.period === currentPage);
+  }
+  if (filterStatus === 'active') list = list.filter(g => !g.done);
+  if (filterStatus === 'done')   list = list.filter(g => g.done);
+  if (searchQ) {
+    const q = searchQ.toLowerCase();
+    list = list.filter(g => g.title.toLowerCase().includes(q) || (g.desc||'').toLowerCase().includes(q));
+  }
+  return list;
+}
+
+function periodLabel(p) {
+  return { daily:'Daily', weekly:'Weekly', monthly:'Monthly', halfyearly:'Half-Yearly', yearly:'Yearly' }[p] || p;
+}
+function catLabel(c) {
+  return { financial:'Financial', health:'Health', relationship:'Relationships', spiritual:'Spiritual', travel:'Travel', learning:'Learning', career:'Career', other:'Other' }[c] || c;
+}
+
+function renderDashboard() {
+  const total = goals.length;
+  const done  = goals.filter(g => g.done).length;
+  const avgP  = total ? Math.round(goals.reduce((s,g) => s + (g.progress||0), 0) / total) : 0;
+  const high  = goals.filter(g => g.priority === 'high' && !g.done).length;
+
+  const periods = ['daily','weekly','monthly','halfyearly','yearly'];
+  const periodRows = periods.map(p => {
+    const pg = goals.filter(g => g.period === p);
+    const pd = pg.filter(g => g.done).length;
+    const pp = pg.length ? Math.round(pg.reduce((s,g) => s + (g.progress||0),0)/pg.length) : 0;
+    return { p, total: pg.length, done: pd, avg: pp };
+  });
+
+  const cats = ['financial','health','relationship','spiritual','travel','learning'];
+  const recent = [...goals].sort((a,b) => (b.id||0)-(a.id||0)).slice(0,5);
+
+  const periodColors = {
+    daily:'#4caf88', weekly:'#5b8dee', monthly:'#9b7de8',
+    halfyearly:'#e07a5f', yearly:'#c9a96e'
+  };
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="page-header">
+      <div class="header-row">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">Track your life across all 6 areas</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">&#43; Add goal</button>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label">Total goals</div>
+        <div class="stat-val">${total}</div>
+        <div class="stat-meta">across all periods</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed</div>
+        <div class="stat-val" style="color:var(--green)">${done}</div>
+        <div class="stat-meta">${total ? Math.round(done/total*100) : 0}% completion rate</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg progress</div>
+        <div class="stat-val" style="color:var(--accent)">${avgP}%</div>
+        <div class="stat-meta">across all goals</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">High priority</div>
+        <div class="stat-val" style="color:var(--red)">${high}</div>
+        <div class="stat-meta">pending goals</div>
+      </div>
+    </div>
+
+    <div class="section-divider">
+      <div class="section-divider-line"></div>
+      <div class="section-divider-label">Progress by period</div>
+      <div class="section-divider-line"></div>
+    </div>
+
+    <div class="progress-summary">
+      ${periodRows.map(r => `
+        <div class="progress-section-card" style="cursor:pointer" onclick="navigate('${r.p}')">
+          <div class="psc-label">${periodLabel(r.p)}</div>
+          <div class="psc-val">${r.avg}%</div>
+          <div style="font-size:0.72rem;color:var(--text3);margin-top:2px">${r.done}/${r.total} done</div>
+          <div class="psc-track">
+            <div class="psc-fill" style="width:${r.avg}%;background:${periodColors[r.p]}"></div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="section-divider">
+      <div class="section-divider-line"></div>
+      <div class="section-divider-label">Life area overview</div>
+      <div class="section-divider-line"></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.75rem;margin-bottom:2rem">
+      ${cats.map(c => {
+        const cg = goals.filter(g => g.category === c);
+        const cd = cg.filter(g => g.done).length;
+        const cp = cg.length ? Math.round(cg.reduce((s,g) => s+(g.progress||0),0)/cg.length) : 0;
+        return `
+          <div class="progress-section-card" style="cursor:pointer" onclick="navigate('cat-${c}')">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div class="psc-label">${catLabel(c)}</div>
+              <span class="goal-tag cat-${c}" style="font-size:0.65rem;padding:1px 6px;border-radius:10px">${cg.length}</span>
+            </div>
+            <div class="psc-val" style="font-size:1.1rem">${cp}%</div>
+            <div style="font-size:0.72rem;color:var(--text3);margin-top:2px">${cd} completed</div>
+            <div class="psc-track" style="margin-top:0.4rem">
+              <div class="psc-fill" style="width:${cp}%;background:var(--accent)"></div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    ${recent.length ? `
+    <div class="section-divider">
+      <div class="section-divider-line"></div>
+      <div class="section-divider-label">Recent goals</div>
+      <div class="section-divider-line"></div>
+    </div>
+    <div class="goals-grid">
+      ${recent.map(g => goalCardHTML(g)).join('')}
+    </div>` : `
+    <div class="empty">
+      <div class="empty-icon">&#9671;</div>
+      <div class="empty-title">No goals yet</div>
+      <div>Add your first goal to start tracking your life progress</div>
+      <br><button class="btn btn-primary" onclick="openModal()">&#43; Add your first goal</button>
+    </div>`}
+  `;
+}
+
+function renderList() {
+  const list = getFilteredGoals();
+  let title = 'All Goals', sub = 'Every goal across all periods';
+  if (currentPage === 'daily')       { title = 'Daily Goals'; sub = 'Things to do every day'; }
+  else if (currentPage === 'weekly') { title = 'Weekly Goals'; sub = 'Goals for the week'; }
+  else if (currentPage === 'monthly'){ title = 'Monthly Goals'; sub = 'This month\'s targets'; }
+  else if (currentPage === 'halfyearly'){ title = 'Half-Yearly Goals'; sub = '6-month milestones'; }
+  else if (currentPage === 'yearly') { title = 'Yearly Goals'; sub = 'Annual ambitions'; }
+  else if (currentPage.startsWith('cat-')) {
+    const c = currentPage.replace('cat-','');
+    title = catLabel(c) + ' Goals'; sub = 'Goals in this life area';
+  }
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="page-header">
+      <div class="header-row">
+        <div>
+          <div class="page-title">${title}</div>
+          <div class="page-sub">${sub}</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">&#43; Add goal</button>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon">&#128269;</span>
+      <input class="search-input" id="search-input" placeholder="Search goals..." value="${searchQ}"
+        oninput="searchQ=this.value;renderList()">
+    </div>
+
+    <div class="filter-bar">
+      <button class="filter-chip ${filterStatus==='all'?'active':''}" onclick="filterStatus='all';render()">All (${goals.filter(g=>matchPage(g)).length})</button>
+      <button class="filter-chip ${filterStatus==='active'?'active':''}" onclick="filterStatus='active';render()">Active (${goals.filter(g=>matchPage(g)&&!g.done).length})</button>
+      <button class="filter-chip ${filterStatus==='done'?'active':''}" onclick="filterStatus='done';render()">Done (${goals.filter(g=>matchPage(g)&&g.done).length})</button>
+    </div>
+
+    ${list.length ? `
+    <div class="goals-grid">
+      ${list.map(g => goalCardHTML(g)).join('')}
+    </div>` : `
+    <div class="empty">
+      <div class="empty-icon">&#9671;</div>
+      <div class="empty-title">No goals here</div>
+      <div>Add a goal or change your filter</div>
+      <br><button class="btn btn-primary" onclick="openModal()">&#43; Add goal</button>
+    </div>`}
+  `;
+}
+
+function matchPage(g) {
+  if (currentPage === 'all' || currentPage === 'dashboard') return true;
+  if (currentPage.startsWith('cat-')) return g.category === currentPage.replace('cat-','');
+  return g.period === currentPage;
+}
+
+function goalCardHTML(g) {
+  const p = g.progress || 0;
+  const due = g.due ? `<span class="goal-target">Due: ${g.due}</span>` : '';
+  return `
+    <div class="goal-card ${g.done?'done':''}" id="gc-${g.id}">
+      <div class="goal-top">
+        <div class="goal-check ${g.done?'checked':''}" onclick="toggleDone(${g.id})">
+          <svg class="check-icon" width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <polyline points="1.5,5 4,7.5 8.5,2.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="goal-body">
+          <div class="goal-title">${escHtml(g.title)}</div>
+          ${g.desc ? `<div class="goal-desc">${escHtml(g.desc)}</div>` : ''}
+          <div class="goal-meta">
+            <span class="goal-tag period-${g.period}">${periodLabel(g.period)}</span>
+            <span class="goal-tag cat-${g.category}">${catLabel(g.category)}</span>
+            <span class="goal-tag priority-${g.priority}">${g.priority}</span>
+            ${g.target ? `<span class="goal-target">&#8594; ${escHtml(g.target)}</span>` : ''}
+            ${due}
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-row">
+              <span class="progress-label">Progress</span>
+              <span class="progress-pct" id="pp-${g.id}">${p}%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="pf-${g.id}" style="width:${p}%;background:${p===100?'var(--green)':'var(--accent)'}"></div>
+            </div>
+            <input type="range" class="progress-slider" min="0" max="100" step="1" value="${p}"
+              oninput="updateProgress(${g.id},this.value)"
+              onchange="saveProgress(${g.id},this.value)">
+          </div>
+        </div>
+        <div class="goal-actions">
+          <button class="icon-btn" onclick="editGoal(${g.id})" title="Edit">&#9998;</button>
+          <button class="icon-btn del" onclick="deleteGoal(${g.id})" title="Delete">&#10005;</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateCounts() {
+  const periods = ['daily','weekly','monthly','halfyearly','yearly'];
+  const cats = ['financial','health','relationship','spiritual','travel','learning'];
+  document.getElementById('cnt-all').textContent = goals.length;
+  periods.forEach(p => {
+    const el = document.getElementById('cnt-'+p);
+    if (el) el.textContent = goals.filter(g => g.period === p).length;
+  });
+  cats.forEach(c => {
+    const el = document.getElementById('cnt-'+c);
+    if (el) el.textContent = goals.filter(g => g.category === c).length;
+  });
+}
+
+function updateOverall() {
+  const total = goals.length;
+  const done  = goals.filter(g => g.done).length;
+  const pct   = total ? Math.round(done/total*100) : 0;
+  const circ  = 2 * Math.PI * 14;
+  const offset = circ - (pct/100) * circ;
+  document.getElementById('overall-ring-circle').style.strokeDashoffset = offset;
+  document.getElementById('overall-pct').textContent = pct + '%';
+  document.getElementById('overall-done').textContent = done + ' done';
+  document.getElementById('overall-total').textContent = 'of ' + total + ' goals';
+}
+
+// ============================================================
+// CRUD
+// ============================================================
+async function saveGoal() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { toast('Please enter a goal title', 'error'); return; }
+
+  const goal = {
+    title,
+    desc:     document.getElementById('f-desc').value.trim(),
+    period:   document.getElementById('f-period').value,
+    category: document.getElementById('f-category').value,
+    priority: document.getElementById('f-priority').value,
+    target:   document.getElementById('f-target').value.trim(),
+    due:      document.getElementById('f-due').value,
+    progress: parseInt(document.getElementById('f-progress').value) || 0,
+    done:     false,
+    createdAt: new Date().toISOString()
+  };
+
+  if (editingId !== null) {
+    const existing = goals.find(g => g.id === editingId);
+    Object.assign(existing, goal, { id: editingId, done: existing.done, createdAt: existing.createdAt });
+    await dbPut(existing);
+    toast('Goal updated!', 'success');
+  } else {
+    const id = await dbPut(goal);
+    goal.id = id;
+    goals.push(goal);
+    toast('Goal added!', 'success');
+  }
+
+  goals = await dbGetAll();
+  closeModal();
+  render();
+}
+
+async function deleteGoal(id) {
+  if (!confirm('Delete this goal?')) return;
+  await dbDelete(id);
+  goals = await dbGetAll();
+  toast('Goal deleted', 'success');
+  render();
+}
+
+async function toggleDone(id) {
+  const g = goals.find(x => x.id === id);
+  if (!g) return;
+  g.done = !g.done;
+  if (g.done) g.progress = 100;
+  await dbPut(g);
+  goals = await dbGetAll();
+  render();
+}
+
+function updateProgress(id, val) {
+  const el1 = document.getElementById('pp-'+id);
+  const el2 = document.getElementById('pf-'+id);
+  if (el1) el1.textContent = val + '%';
+  if (el2) {
+    el2.style.width = val + '%';
+    el2.style.background = val == 100 ? 'var(--green)' : 'var(--accent)';
+  }
+}
+
+async function saveProgress(id, val) {
+  const g = goals.find(x => x.id === id);
+  if (!g) return;
+  g.progress = parseInt(val);
+  if (g.progress === 100) g.done = true;
+  else g.done = false;
+  await dbPut(g);
+  goals = await dbGetAll();
+  updateOverall();
+}
+
+function editGoal(id) {
+  const g = goals.find(x => x.id === id);
+  if (!g) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Edit goal';
+  document.getElementById('f-title').value    = g.title;
+  document.getElementById('f-desc').value     = g.desc || '';
+  document.getElementById('f-period').value   = g.period;
+  document.getElementById('f-category').value = g.category;
+  document.getElementById('f-priority').value = g.priority || 'medium';
+  document.getElementById('f-target').value   = g.target || '';
+  document.getElementById('f-due').value      = g.due || '';
+  document.getElementById('f-progress').value = g.progress || 0;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Add new goal';
+  document.getElementById('f-title').value    = '';
+  document.getElementById('f-desc').value     = '';
+  document.getElementById('f-period').value   = 'monthly';
+  document.getElementById('f-category').value = 'financial';
+  document.getElementById('f-priority').value = 'medium';
+  document.getElementById('f-target').value   = '';
+  document.getElementById('f-due').value      = '';
+  document.getElementById('f-progress').value = 0;
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('f-title').focus(), 200);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  editingId = null;
+}
+
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'n') { e.preventDefault(); openModal(); }
+});
+
+// ============================================================
+// TOAST
+// ============================================================
+let toastTimer;
+function toast(msg, type='success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+// INIT + SEED DATA
+// ============================================================
+async function init() {
+  await initDB();
+  goals = await dbGetAll();
+
+  if (goals.length === 0) {
+    const seeds = [
+      { title:'Start ₹10K SIP in Nifty 50 index fund', desc:'Open Groww account and set up auto-debit', period:'monthly', category:'financial', priority:'high', target:'₹10,000/month', progress:0, done:false, due:'', createdAt:new Date().toISOString() },
+      { title:'30-minute morning walk', desc:'Walk before breakfast — no gym needed yet', period:'daily', category:'health', priority:'high', target:'30 min daily', progress:40, done:false, due:'', createdAt:new Date().toISOString() },
+      { title:'Sacred 30-min with kids — no phone', desc:'Play, homework help, or just talk every evening', period:'daily', category:'relationship', priority:'high', target:'30 min/day', progress:20, done:false, due:'', createdAt:new Date().toISOString() },
+      { title:'Build ₹3L emergency fund', desc:'₹10K/month in liquid mutual fund', period:'monthly', category:'financial', priority:'high', target:'₹3,00,000', progress:10, done:false, due:'', createdAt:new Date().toISOString() },
+      { title:'Read Rich Dad Poor Dad', desc:'20 pages per day, complete in one month', period:'monthly', category:'learning', priority:'medium', target:'1 book', progress:0, done:false, due:'', createdAt:new Date().toISOString() },
+      { title:'Family weekend trip — Rishikesh', desc:'Plan and book 2-night trip for family', period:'halfyearly', category:'travel', priority:'medium', target:'1 trip by month 3', progress:0, done:false, due:'', createdAt:new Date().toISOString() },
+      { title:'Buy term insurance ₹1Cr cover', desc:'Check PolicyBazaar, get quotes this week', period:'yearly', category:'financial', priority:'high', target:'₹1Cr term plan', progress:0, done:false, due:'', createdAt:new Date().toISOString() },
+      { title:'10-min morning gratitude & silence', desc:'Before phone — 3 things grateful for + 5 min breathing', period:'daily', category:'spiritual', priority:'medium', target:'10 min/day', progress:30, done:false, due:'', createdAt:new Date().toISOString() },
+    ];
+    for (const s of seeds) await dbPut(s);
+    goals = await dbGetAll();
+  }
+
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
